@@ -1,0 +1,228 @@
+{
+	"info": {
+		"_postman_id": "3bf3688d-cadc-4a97-814c-48590f63d193",
+		"name": "File Service S3",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "37831824",
+		"_collection_link": "https://api111-4788.postman.co/workspace/QA55~19304cc2-bd13-4443-b3c2-ca59e2df5327/collection/37831824-3bf3688d-cadc-4a97-814c-48590f63d193?action=share&source=collection_link&creator=37831824"
+	},
+	"item": [
+		{
+			"name": "1. Get resigned for upload",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"",
+							"const responseJson = pm.response.json();",
+							"",
+							"if (responseJson.url) {",
+							"    // Save it as an environment variable",
+							"    pm.environment.set(\"upload_url\", responseJson.url);",
+							"    console.log(\"Presigned upload URL saved:\", responseJson.url);",
+							"} else {",
+							"    console.error(\"No 'url' found in response\");",
+							"}",
+							"if (responseJson.id) {",
+							"    // Save it as an environment variable",
+							"    pm.environment.set(\"file_id\", responseJson.id);",
+							"    console.log(\"Id saved:\", responseJson.id);",
+							"} else {",
+							"    console.error(\"No 'file_id' found in response\");",
+							"}",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"filename\": \"hello.txt\",\n  \"contentType\": \"text/plain\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "http://localhost:3000/upload-url",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "3000",
+					"path": [
+						"upload-url"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "2. Upload",
+			"protocolProfileBehavior": {
+				"followRedirects": false,
+				"disableUrlEncoding": true
+			},
+			"request": {
+				"method": "PUT",
+				"header": [],
+				"body": {
+					"mode": "file",
+					"file": {
+						"src": "/Users/aliserhamidov/pet/file-service/hello.txt"
+					}
+				},
+				"url": {
+					"raw": "{{upload_url}}",
+					"host": [
+						"{{upload_url}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "3. Check",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:3000/files/{{file_id}}/complete",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "3000",
+					"path": [
+						"files",
+						"{{file_id}}",
+						"complete"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "4. Get presigned for download",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"const responseJson = pm.response.json();",
+							"",
+							"if (responseJson.url) {",
+							"    // Save it as an environment variable",
+							"    pm.environment.set(\"download_url\", responseJson.url);",
+							"    console.log(\"Presigned download URL saved:\", responseJson.url);",
+							"} else {",
+							"    console.error(\"No 'url' found in response\");",
+							"}",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:3000/download-url/{{file_id}}",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "3000",
+					"path": [
+						"download-url",
+						"{{file_id}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "5. Download by Presigned URL",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{download_url}}",
+					"host": [
+						"{{download_url}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "6. Get files list",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:3000/files",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "3000",
+					"path": [
+						"files"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "7. Delete file by id",
+			"request": {
+				"method": "DELETE",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:3000/files/{{file_id}}",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "3000",
+					"path": [
+						"files",
+						"{{file_id}}"
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}

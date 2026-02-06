@@ -1,135 +1,169 @@
-# Turborepo starter
+# File Service Microservice
 
-This Turborepo starter is maintained by the Turborepo core team.
+A Node.js/TypeScript microservice for uploading, downloading, and managing files using **presigned URLs** with **S3 (LocalStack)** and storing metadata in **Postgres**. The service tracks file status (`PENDING`, `UPLOADED`, `DELETED`) to ensure a reliable file lifecycle.
 
-## Using this example
+---
 
-Run the following command:
+## Features
 
-```sh
-npx create-turbo@latest
-```
+* Presigned S3 upload URLs (`POST /upload-url`)
+* Presigned S3 download URLs (`GET /download-url/:id`)
+* File metadata and listing (`GET /files/:id`, `GET /files`)
+* Delete files (`DELETE /files/:id`) with status-aware S3 deletion
+* Upload confirmation endpoint (`POST /files/:id/complete`)
+* Opaque S3 keys (IDs are not guessable)
+* LocalStack-first design, compatible with AWS S3
+* Dockerized for easy local development
 
-## What's inside?
+---
 
-This Turborepo includes the following packages/apps:
-
-### Apps and Packages
-
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
+## Architecture
 
 ```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo build
-
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo build
-yarn dlx turbo build
-pnpm exec turbo build
+Client → API → LocalStack S3
+           ↓
+         Postgres (metadata)
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+**File lifecycle:**
 
 ```
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo build --filter=docs
-
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo build --filter=docs
-yarn exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
+PENDING  →  UPLOADED  →  DELETED
 ```
 
-### Develop
+* `PENDING`: upload URL generated, file not yet uploaded
+* `UPLOADED`: file exists in S3, ready for download
+* `DELETED`: file deleted from S3 or intentionally marked deleted
 
-To develop all apps and packages, run the following command:
+---
 
-```
-cd my-turborepo
+## Prerequisites
 
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo dev
+* Docker & Docker Compose
+* Node.js 20+ (if running outside Docker)
 
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo dev
-yarn exec turbo dev
-pnpm exec turbo dev
-```
+---
 
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+## Quick Start (Docker)
 
-```
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo dev --filter=web
+1. Clone repository:
 
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo dev --filter=web
-yarn exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
+```bash
+git clone <repo-url>
+cd file-service
 ```
 
-### Remote Caching
+2. Start Docker services:
 
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo login
-
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo login
-yarn exec turbo login
-pnpm exec turbo login
+```bash
+docker compose up --build
 ```
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
+Services:
 
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
+* API: [http://localhost:3000](http://localhost:3000)
+* LocalStack S3: [http://localhost:4566](http://localhost:4566)
+* Postgres: localhost:5432
+
+3. Initialize LocalStack bucket:
+
+```bash
+chmod +x localstack/init/create-bucket.sh
+./localstack/init/create-bucket.sh
+```
+
+4. Test endpoints via Postman, curl, or your frontend.
+
+---
+
+## Environment Variables
+
+| Name                    | Description                | Example                                      |
+| ----------------------- | -------------------------- | -------------------------------------------- |
+| `AWS_REGION`            | AWS region (LocalStack)    | `us-east-1`                                  |
+| `S3_BUCKET`             | Bucket name                | `files`                                      |
+| `S3_INTERNAL_ENDPOINT`  | SDK endpoint inside Docker | `http://localstack:4566`                     |
+| `S3_EXTERNAL_ENDPOINT`  | Endpoint for clients       | `http://localhost:4566`                      |
+| `DATABASE_URL`          | Postgres connection string | `postgres://postgres:postgres@db:5432/files` |
+| `AWS_ACCESS_KEY_ID`     | AWS key (LocalStack)       | `test`                                       |
+| `AWS_SECRET_ACCESS_KEY` | AWS secret (LocalStack)    | `test`                                       |
+
+---
+
+## API Endpoints
+
+### Upload
+
+**Request upload URL**
 
 ```
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo link
-
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo link
-yarn exec turbo link
-pnpm exec turbo link
+POST /upload-url
+Body: {
+  "filename": "example.txt",
+  "contentType": "text/plain"
+}
+Response: { "id": "<uuid>", "url": "<presigned-url>" }
 ```
 
-## Useful Links
+**Complete upload**
 
-Learn more about the power of Turborepo:
+```
+POST /files/:id/complete
+Marks a PENDING file as UPLOADED
+```
 
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+---
+
+### Download
+
+```
+GET /download-url/:id
+Returns presigned URL (only if UPLOADED)
+```
+
+---
+
+### Metadata
+
+```
+GET /files/:id
+GET /files
+Returns file metadata including status
+```
+
+---
+
+### Delete
+
+```
+DELETE /files/:id
+Deletes file from S3 if UPLOADED and marks status as DELETED
+```
+
+---
+
+## Database Schema
+
+```sql
+CREATE TABLE files (
+  id UUID PRIMARY KEY,
+  filename TEXT NOT NULL,
+  content_type TEXT,
+  s3_key TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'PENDING',
+  created_at TIMESTAMP DEFAULT now()
+);
+```
+
+---
+
+## Notes
+
+* **Presigned URLs** are short-lived (5 minutes by default)
+* **S3 keys are opaque** and never exposed to clients directly
+* **Upload confirmation** is required to mark files as UPLOADED
+* Works entirely with LocalStack, no AWS account required
+
+---
+
+
